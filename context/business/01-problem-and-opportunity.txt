@@ -1,0 +1,103 @@
+====================================================================
+Title:         Why Helios Chemical Co. needs a 3-month demand forecast
+Owner:         Marta Lindqvist, VP Sales & Operations Planning
+Last updated:  2026-08-06
+Status:        draft
+Source:        n/a (written directly as project context, no source deck)
+====================================================================
+
+SUMMARY
+-------
+This document explains the business problem behind the demand
+forecasting project: Helios currently plans production and inventory
+from sales-rep intuition and a manual spreadsheet, which causes
+recurring tank-storage overflows and spot-market shortfalls. It
+describes who Helios's customers are and how the business makes
+money, so a reader with no prior context understands why a 3-month
+rolling demand forecast is worth building.
+
+1. WHO IS HELIOS CHEMICAL CO.
+------------------------------
+Helios Chemical Co. (fictional, for illustration only) is a
+mid-size producer of industrial-grade methanol (CH3OH), a bulk
+liquid chemical commodity manufactured from natural gas. Methanol
+is a raw feedstock for downstream manufacturers — it is not sold to
+end consumers. Helios operates a single continuous-process plant
+and sells everything it produces; it does not import or resell
+methanol made elsewhere.
+
+2. THE PROBLEM TODAY
+---------------------
+Helios's production line runs at a near-constant rate (continuous
+chemical process, expensive to ramp up or down quickly). Demand
+from customers, however, moves month to month with:
+  - downstream manufacturing cycles (formaldehyde and MTBE plants
+    adjusting their own output),
+  - biodiesel blending mandates that create seasonal demand spikes
+    for methanol used in biodiesel transesterification,
+  - customer contract renewal dates that cause step-changes in
+    offtake volume.
+
+Today, the Sales Ops team estimates next quarter's demand by asking
+each account manager for a "gut feel" number once a month and
+summing them in a shared spreadsheet. This has caused two recurring
+failure modes over the last 18 months:
+  - Over-production: methanol builds up in storage tanks beyond
+    safe operating capacity, forcing Helios to sell excess volume
+    at a discount on the spot market.
+  - Under-production: when demand is under-estimated, Helios must
+    either turn away orders or buy methanol from a competitor at a
+    premium to cover a contracted delivery, eroding margin.
+
+The cost of leaving this unaddressed is estimated (Finance,
+internal working estimate, not yet audited) at 2-4% of annual
+revenue in discounted spot sales, expedited freight, and
+emergency spot purchases combined.
+
+3. THE OPPORTUNITY
+-------------------
+A model-based 3-month rolling demand forecast, refreshed monthly at
+the SKU x customer-segment grain, would let Sales Ops and the Plant
+Scheduler:
+  - plan production rate changes with enough lead time (methanol
+    plants need several weeks' notice to change throughput safely),
+  - negotiate spot purchases or spot sales proactively instead of
+    reactively,
+  - give Finance a rolling volume number for revenue forecasting
+    instead of a single point estimate with no confidence range.
+
+4. MARKET & CUSTOMERS (BRIEF)
+------------------------------
+Helios sells to two customer types:
+  - Term customers (~70% of volume): downstream chemical
+    manufacturers (formaldehyde, MTBE, acetic acid producers) under
+    12-24 month supply contracts with monthly nominated volumes.
+  - Spot customers (~30% of volume): biodiesel blenders and traders
+    who buy on the spot market, often opportunistically, with
+    demand concentrated around blending-mandate compliance
+    deadlines (quarter-end and year-end).
+
+Term customers are the more predictable of the two; spot customers
+are the primary source of forecast error today.
+
+5. BUSINESS MODEL (BRIEF)
+--------------------------
+Helios is a price-taker on a global commodity: it sells at a price
+indexed to a published methanol reference price (see
+data/input/02-market-and-macro-signals.xml for the price feed),
+plus or minus a small negotiated differential per contract. Revenue
+is volume x reference price x differential. Because price is
+largely outside Helios's control, volume planning (this project) is
+the primary lever Helios has over working capital and margin
+capture.
+
+OPEN QUESTIONS / NOT YET DECIDED
+---------------------------------
+- Should the forecast eventually split spot-customer demand into
+  its own sub-model, given it behaves differently from term-customer
+  demand? Not yet decided; flagged for the product/ requirements
+  discussion.
+- Is there budget to buy a third-party downstream-industrial-
+  production index, or should Helios rely on the public index
+  described in data/input/02-market-and-macro-signals.xml? Owner:
+  Finance, no decision date set.

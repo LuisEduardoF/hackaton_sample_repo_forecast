@@ -1,0 +1,106 @@
+====================================================================
+Title:         Scope, personas, and journeys for the demand forecast
+Owner:         Sanjay Patel, Product Manager, Sales Ops Analytics
+Last updated:  2026-08-06
+Status:        draft
+Source:        n/a (written directly as project context, no source deck)
+====================================================================
+
+SUMMARY
+-------
+This document defines what the demand forecasting model is and is
+not responsible for, who uses it, and how they use it day to day.
+It should be read after the business/ documents, which explain why
+this project exists.
+
+1. SCOPE
+--------
+In scope:
+  - Produce a rolling 3-calendar-month demand forecast (this month
+    + 2 following months), at SKU x customer-segment grain,
+    refreshed on the 1st business day of each month.
+  - Produce a low/mid/high (p10/p50/p90) range per forecasted
+    month, not a single point estimate.
+  - Surface the forecast in a form Sales Ops and Plant Scheduling
+    can consume without needing to query the model directly (a
+    table/dashboard export — see data/output/).
+  - Allow a human (Demand Planner) to record a qualitative override
+    or annotation on a given month's forecast, with a reason.
+
+Explicitly out of scope (for this phase):
+  - Pricing or procurement optimization (what price to sell at, or
+    when to buy natural-gas feedstock) — a separate initiative.
+  - Weekly or daily granularity — the plant cannot act on anything
+    finer than monthly (see business/02-metrics-and-targets.txt,
+    Constraints).
+  - Automated production-rate control — the forecast informs a
+    human decision, it does not directly control the plant.
+
+Deferred to a later phase:
+  - Splitting the spot-customer forecast into its own sub-model
+    (flagged as an open question in business/01).
+  - Forecasting at the individual-customer grain instead of
+    customer-segment grain.
+
+2. USERS & PERSONAS
+--------------------
+- Demand Planner (primary user). Works in Sales Ops. Reviews the
+  forecast monthly, adds context Sales reps have shared informally
+  (e.g. "Customer X mentioned a plant turnaround in October"),
+  and is the person who would investigate a large forecast miss.
+  Comfortable with spreadsheets and dashboards; not a data
+  scientist.
+- Plant Scheduler. Works in Plant Operations. Consumes the
+  3-month forecast to plan production-rate changes 6 weeks ahead.
+  Needs the number and the confidence range, not the methodology;
+  cares most about whether the p10-p90 band is narrow enough to
+  act on.
+- FP&A Analyst. Consumes the mid (p50) forecast for revenue
+  planning. Needs the forecast to be consistent month to month
+  (no wild swings from one refresh to the next without an
+  explanation).
+
+3. USER JOURNEYS
+-----------------
+Journey A: Monthly forecast review (Demand Planner)
+  1. On the 1st business day of the month, the Demand Planner
+     receives notice that a new forecast has been published
+     (see data/output/01-demand-forecast-3-month.xml, Cadence &
+     SLA).
+  2. They open the forecast dashboard and compare the new 3-month
+     numbers to last month's forecast for the same target months.
+  3. If a number moved more than +/-15% month over month, they
+     investigate why (check data/input/02-market-and-macro-signals
+     for a market shift, or ask an account manager).
+  4. They record any relevant context as an annotation and share
+     the forecast with Plant Scheduling and FP&A.
+
+Journey B: Exception handling when actuals diverge (Demand Planner
++ Plant Scheduler)
+  1. Mid-month, actual orders for the current month are tracking
+     outside the published p10-p90 band.
+  2. Plant Scheduler flags this to the Demand Planner.
+  3. Demand Planner checks whether a known event explains it (new
+     customer, contract renewal, blending-mandate deadline) using
+     data/input/01-historical-sales-orders.txt patterns and
+     data/input/02-market-and-macro-signals.xml.
+  4. If no known cause, this is logged as a model miss for the
+     next retraining review (see business/02-metrics-and-targets.txt,
+     Success Metrics).
+
+4. DEPENDENCIES
+----------------
+  - Order-management system (source of data/input/01) — owned by
+    IT/Sales Ops systems team.
+  - Market-data feed (source of data/input/02) — currently a
+    manually-updated spreadsheet; automating this feed is a
+    dependency for reliable monthly refresh.
+  - Dashboard/BI tool used to present data/output/01 — not yet
+    selected (see Open Questions).
+
+OPEN QUESTIONS / NOT YET DECIDED
+---------------------------------
+- Which BI tool will host the forecast dashboard? Not yet decided;
+  owner: Sanjay Patel.
+- Should Plant Scheduler be able to see the Demand Planner's
+  annotations, or only the numeric forecast? Not yet decided.

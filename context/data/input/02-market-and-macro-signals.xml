@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document>
+
+  <front_matter>
+    <title>Market and macro signals (input dataset)</title>
+    <owner name="Priya Chandrasekaran" role="FP&amp;A Lead" />
+    <last_updated>2026-08-06</last_updated>
+    <status>draft</status>
+    <source>Compiled manually each month from three public/subscription
+      sources into a shared spreadsheet; not yet an automated feed.</source>
+    <summary>
+      Describes the external market and macroeconomic signals used
+      as additional inputs to the demand model: the natural-gas
+      spot price (Helios's feedstock cost driver), a downstream
+      industrial production index, and the biodiesel blending
+      mandate calendar. These signals help explain demand
+      fluctuations that are not visible in Helios's own order
+      history alone.
+    </summary>
+  </front_matter>
+
+  <source_description>
+    <field name="nat_gas_price_usd_mmbtu">
+      Sourced from a public Henry Hub natural gas spot price
+      series, monthly average.
+    </field>
+    <field name="downstream_industrial_index">
+      Sourced from a subscription industrial production index
+      covering formaldehyde, MTBE, and acetic acid manufacturing
+      (the main consumers of methanol), rebased to 100 = January
+      2020.
+    </field>
+    <field name="blending_mandate_flag">
+      Manually maintained calendar of known biodiesel blending
+      mandate compliance deadlines that historically correlate
+      with spot-segment demand spikes (see
+      data/input/01-historical-sales-orders.txt, Cadence &amp;
+      Volume).
+    </field>
+  </source_description>
+
+  <delivery>
+    <format>XML</format>
+    <cadence>Monthly, compiled by the 3rd business day of the
+      month (after the natural-gas index for the prior month is
+      final).</cadence>
+    <volume>One record per calendar month.</volume>
+    <note>
+      Currently manually compiled; see Open Questions on
+      automating this feed.
+    </note>
+  </delivery>
+
+  <schema>
+    <field name="date" type="date" unit="YYYY-MM-01" nullable="false">
+      First day of the calendar month this record describes.
+    </field>
+    <field name="nat_gas_price_usd_mmbtu" type="decimal" unit="USD per MMBtu" nullable="false">
+      Monthly average natural-gas spot price. Natural gas is
+      Helios's primary feedstock cost; a rising price can cause
+      Helios to trim production independent of customer demand
+      (see business/02-metrics-and-targets.txt, Risks).
+    </field>
+    <field name="downstream_industrial_index" type="decimal" unit="index, base 100 = Jan 2020" nullable="false">
+      Composite production index for methanol-consuming downstream
+      industries. A leading indicator for term-customer demand.
+    </field>
+    <field name="blending_mandate_flag" type="boolean" nullable="false">
+      True for months within 30 days of a known blending-mandate
+      compliance deadline; correlates with spot-segment demand
+      spikes.
+    </field>
+    <field name="notes" type="string" nullable="true">
+      Free-text analyst notes for the month, e.g. a known one-off
+      event.
+    </field>
+  </schema>
+
+  <keys_and_relationships>
+    <primary_key>date</primary_key>
+    <grain>One row per calendar month.</grain>
+    <join_path target="data/input/01-historical-sales-orders.txt">
+      Join on the calendar month of order_date to this record's
+      date field.
+    </join_path>
+  </keys_and_relationships>
+
+  <quality>
+    <note>
+      The blending_mandate_flag calendar is maintained by hand and
+      has not been audited against the actual regulatory calendar
+      since 2025-01; treat as best-effort.
+    </note>
+    <note>
+      No missing months since the feed's inception (2022-01); it
+      is small enough to be manually checked each cycle.
+    </note>
+  </quality>
+
+  <validation_rules>
+    <rule>nat_gas_price_usd_mmbtu must be greater than 0.</rule>
+    <rule>date must be the first day of a calendar month and must
+      not duplicate an existing record.</rule>
+  </validation_rules>
+
+  <history>
+    <coverage_start>2022-01-01</coverage_start>
+    <corrections>
+      The natural-gas price for a given month is sometimes revised
+      by the source up to 5 business days after month-end; Helios
+      takes a final snapshot on the 3rd business day and does not
+      re-update it retroactively.
+    </corrections>
+  </history>
+
+  <sensitivity>
+    <note>
+      No customer or pricing data in this file; all fields are
+      public or subscription market data. No special handling
+      required beyond the subscription's normal usage license for
+      downstream_industrial_index.
+    </note>
+  </sensitivity>
+
+  <sample>
+    <record date="2026-03-01" nat_gas_price_usd_mmbtu="2.18" downstream_industrial_index="104.6" blending_mandate_flag="false" notes="" />
+    <record date="2026-04-01" nat_gas_price_usd_mmbtu="2.24" downstream_industrial_index="105.1" blending_mandate_flag="false" notes="" />
+    <record date="2026-05-01" nat_gas_price_usd_mmbtu="2.35" downstream_industrial_index="103.9" blending_mandate_flag="true" notes="Blending-mandate compliance deadline 2026-06-30 approaching; spot inquiries already picking up." />
+    <record date="2026-06-01" nat_gas_price_usd_mmbtu="2.41" downstream_industrial_index="102.7" blending_mandate_flag="true" notes="" />
+  </sample>
+
+  <open_questions>
+    <item>Automating this feed (replacing the manual spreadsheet
+      compilation) is not yet scheduled; owner: Priya
+      Chandrasekaran / IT.</item>
+    <item>Whether to add a fourth signal (a methanol futures curve,
+      if a reliable source can be licensed) is undecided.</item>
+  </open_questions>
+
+</document>

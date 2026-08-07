@@ -1,0 +1,102 @@
+====================================================================
+Title:         Success metrics, stakeholders, constraints & risks
+Owner:         Marta Lindqvist, VP Sales & Operations Planning
+Last updated:  2026-08-06
+Status:        draft
+Source:        n/a (written directly as project context, no source deck)
+====================================================================
+
+SUMMARY
+-------
+This document defines how Helios will judge whether the 3-month
+demand forecasting model is working, who the stakeholders are, and
+what constraints and risks could invalidate the project. Read this
+after business/01-problem-and-opportunity.txt.
+
+1. STAKEHOLDERS
+----------------
+- Marta Lindqvist, VP Sales & Operations Planning — project sponsor,
+  final approver of forecast methodology and go-live.
+- Dev Anand, Plant Operations Manager — primary consumer of the
+  forecast for production scheduling; must sign off that the
+  forecast is usable at the granularity the plant can act on
+  (monthly, not weekly).
+- Priya Chandrasekaran, FP&A Lead — uses the forecast for revenue
+  planning; must be kept informed of any methodology change that
+  affects the confidence interval reported to Finance.
+- Account Managers (5 people, Sales team) — currently the source of
+  the manual forecast; will be asked to provide qualitative
+  overrides/context rather than raw numbers once the model is live.
+- Blocker risk: Plant Ops has veto power over any change to
+  production scheduling cadence; if the forecast's monthly refresh
+  cadence doesn't match the plant's ramp-up lead time, Plant Ops
+  will not adopt it (see Constraints, below).
+
+2. SUCCESS METRICS
+-------------------
+  Metric                          Baseline (manual)   Target        Measurement window
+  ------------------------------  ------------------  ------------  -------------------
+  Forecast MAPE (mean absolute    ~28%                <= 12%        Rolling 3-month
+  percentage error), 1-month-                                       backtest, monthly
+  ahead, SKU x segment grain                                        refresh
+
+  Stockout rate (contracted       ~6% of months        <= 1% of      Monthly, trailing
+  orders not fully covered by                          months        12 months
+  on-hand + planned production)
+
+  Spot-market discount sales      ~3.5% of annual       <= 1.5% of    Quarterly, vs.
+  (forced sales below reference   revenue               annual        Finance ledger
+  price due to overproduction)                          revenue
+
+  Working capital tied up in      ~18 days of           <= 12 days    Monthly, Finance
+  finished-goods inventory        production                         inventory report
+
+These targets are Sales Ops working estimates as of 2026-08-06 and
+have not yet been ratified by Finance.
+
+3. CONSTRAINTS
+---------------
+- Budget: no dedicated budget line yet; project is being run within
+  the existing Sales Ops Analytics team's headcount.
+- Timeline: Plant Ops has asked for a working forecast in time for
+  the Q1 2027 production planning cycle, which starts
+  2026-12-01 — meaning the model needs to be validated and adopted
+  before then.
+- Regulatory: methanol is not itself a regulated fuel, but a
+  meaningful share of spot demand depends on biodiesel blending
+  mandates set by regulators outside Helios's control; a mandate
+  change could shift demand faster than the model can be retrained.
+- Contractual: term-customer contracts specify monthly nominated
+  volumes with a +/-10% flex band; the forecast should be evaluated
+  against this band, not against exact nominations.
+- Plant operational constraint: the plant needs roughly 6 weeks'
+  notice to change its production rate meaningfully, which is why
+  the forecast horizon is 3 months and the refresh cadence is
+  monthly, not weekly.
+
+4. RISKS & ASSUMPTIONS
+-----------------------
+- Risk: natural-gas feedstock price volatility could shift Helios's
+  own production economics independently of customer demand,
+  confounding the demand signal. Likelihood: medium; natural gas
+  prices have moved >20% quarter-over-quarter twice in the last
+  3 years.
+- Risk: a new large term customer (or the loss of one) causes a
+  step-change in volume the model has no history to learn from.
+  Likelihood: low-medium; roughly one such event every 12-18 months
+  historically.
+- Risk: biodiesel blending mandate changes shift spot demand
+  seasonality faster than the model's training window captures.
+  Likelihood: medium.
+- Assumption: at least 24 months of historical order history is
+  available and reasonably complete (see
+  data/input/01-historical-sales-orders.txt). If this assumption is
+  wrong, the model's cold-start period will be longer than planned.
+
+OPEN QUESTIONS / NOT YET DECIDED
+---------------------------------
+- Finance has not yet ratified the numeric targets in section 2;
+  treat them as directional until Priya Chandrasekaran signs off.
+- No decision yet on whether a missed forecast (actual outside the
+  p10-p90 band, see data/output/01-demand-forecast-3-month.xml)
+  triggers a mandatory model review, or is just logged.

@@ -1,0 +1,137 @@
+====================================================================
+Title:         Historical sales orders (input dataset)
+Owner:         Dana Whitfield, Sales Ops Systems Analyst
+Last updated:  2026-08-06
+Status:        draft
+Source:        Exported from Helios's order-management system (OMS),
+               internal system, no external link
+====================================================================
+
+SUMMARY
+-------
+This document describes the historical order data extracted from
+Helios's order-management system, which is the primary training
+signal for the demand forecasting model. It covers every completed
+and open sales order for methanol, at the individual order grain.
+
+1. SOURCE
+---------
+System of record: internal Order Management System (OMS).
+Owner: Sales Ops Systems team (Dana Whitfield).
+Obtained via: monthly scheduled export (SQL view -> flat file),
+not a live API in the current phase.
+
+2. DELIVERY
+------------
+Format: CSV (UTF-8, comma-delimited, header row included).
+Compression: none currently; gzip is being considered as volume
+grows (see Open Questions).
+Transport: dropped to an internal file share; the forecasting
+pipeline picks it up from there.
+File naming: sales_orders_YYYYMM.csv (one file per month, one row
+per order line).
+
+3. CADENCE & VOLUME
+---------------------
+Frequency: monthly, extracted on the 1st business day, covering all
+orders through the last calendar day of the prior month.
+Volume: approximately 900-1,300 order lines per month across all
+customers and SKUs. Volume has grown roughly 8% year over year as
+Helios has added term customers.
+Seasonality: spot-segment order volume roughly doubles in the
+month before each calendar quarter-end, driven by biodiesel
+blending-mandate compliance deadlines.
+
+4. SCHEMA
+----------
+  Field              Type      Unit         Nullable  Example            Meaning
+  ------------------  --------  -----------  --------  -----------------  -----------------------------------------
+  order_id            string    -            no        SO-2026-004821     Unique order-line identifier.
+  customer_id          string    -            no        CUST-0143          Anonymized customer identifier (internal
+                                                                            code, not the customer's legal name).
+  customer_segment     string    -            no        term | spot        Which of the two customer segments this
+                                                                            order belongs to (see business/01).
+  sku                  string    -            no        MEOH-IG-A          Product SKU. Helios currently sells one
+                                                                            grade of industrial methanol under SKU
+                                                                            MEOH-IG-A; a fuel-grade SKU
+                                                                            (MEOH-FG-B) was added in 2025-03.
+  order_date           date      YYYY-MM-DD   no        2026-05-12         Date the order was placed/nominated.
+  ship_date            date      YYYY-MM-DD   yes       2026-06-02         Date product was or will be shipped.
+                                                                            Null for orders not yet fulfilled.
+  quantity_tonnes       decimal   metric tons  no        450.0              Ordered quantity.
+  unit_price_usd        decimal   USD/tonne    no        410.25             Negotiated price for this order line
+                                                                            (see business/01, Business model, for
+                                                                            how this relates to the reference price).
+  contract_type         string    -            no        term | spot       Redundant with customer_segment in
+                                                                            practice today, kept as a separate field
+                                                                            because a term customer can occasionally
+                                                                            place a spot order.
+  region                string    -            no        US-GULF           Delivery region code.
+  order_status          string    -            no        fulfilled |       Current state of the order line.
+                                                            open | cancelled
+
+5. KEYS & RELATIONSHIPS
+--------------------------
+Primary key: order_id.
+Grain: one row = one order line (one customer, one SKU, one
+order_date).
+Foreign key: customer_id joins to a customer reference table (not
+yet documented in context/ — see Open Questions).
+Join path to data/input/02-market-and-macro-signals.xml: join on
+order_date (month) to the market signal's date field, to align
+demand with the market conditions at the time of the order.
+
+6. QUALITY
+------------
+Known gaps: order lines for the period 2023-01 to 2023-04 are
+missing customer_segment (the field was added to the OMS in
+2023-05); those 4 months should be excluded from segment-level
+backtesting.
+Duplicates: none known; order_id is enforced unique by the OMS.
+Historical incidents: a 2024-11 OMS migration caused roughly 40
+order lines to be duplicated with different order_id values; these
+were manually de-duplicated in the export and are not present in
+the current files, but a similar issue could recur on the next OMS
+upgrade.
+
+7. VALIDATION RULES
+----------------------
+- quantity_tonnes must be > 0.
+- order_status must be one of the three listed values.
+- ship_date, when present, must be >= order_date.
+- Every row must have a non-null order_id and customer_id.
+
+8. HISTORY
+------------
+Data is available from 2022-01 onward (24+ months at the time of
+writing). Orders are not corrected retroactively except for the
+2024-11 de-duplication noted above; late-arriving order lines
+(placed in one month but not entered into the OMS until the
+following month) are rare (<1% of lines) and are included in the
+month they were actually entered, not the month they were placed.
+
+9. SENSITIVITY
+-----------------
+customer_id and unit_price_usd are commercially sensitive
+(customer-specific pricing). This file must not be shared outside
+Sales Ops and the forecasting team without Dana Whitfield's
+sign-off. The sample below uses fabricated customer IDs and prices
+for illustration.
+
+10. SAMPLE (fabricated, illustrative only)
+--------------------------------------------
+order_id,customer_id,customer_segment,sku,order_date,ship_date,quantity_tonnes,unit_price_usd,contract_type,region,order_status
+SO-2026-004811,CUST-0102,term,MEOH-IG-A,2026-05-02,2026-05-20,600.0,405.10,term,US-GULF,fulfilled
+SO-2026-004812,CUST-0143,spot,MEOH-IG-A,2026-05-04,2026-05-18,150.0,428.50,spot,US-GULF,fulfilled
+SO-2026-004813,CUST-0091,term,MEOH-FG-B,2026-05-06,2026-05-25,320.0,398.75,term,EU-ARA,fulfilled
+SO-2026-004814,CUST-0210,spot,MEOH-FG-B,2026-05-09,,90.0,441.00,spot,EU-ARA,open
+SO-2026-004815,CUST-0102,term,MEOH-IG-A,2026-05-11,2026-05-29,600.0,405.10,term,US-GULF,fulfilled
+
+OPEN QUESTIONS / NOT YET DECIDED
+---------------------------------
+- The customer reference table (customer_id -> region, industry,
+  contract start/end dates) is not yet documented in context/; it
+  should get its own data/input/ document once identified as a
+  clean source.
+- Whether to move from monthly CSV export to a near-real-time feed
+  is not yet decided; owner: Dana Whitfield / IT.

@@ -1,0 +1,101 @@
+====================================================================
+Title:         Functional & non-functional requirements, rules,
+               and acceptance criteria for the demand forecast
+Owner:         Sanjay Patel, Product Manager, Sales Ops Analytics
+Last updated:  2026-08-06
+Status:        draft
+Source:        n/a (written directly as project context, no source deck)
+====================================================================
+
+SUMMARY
+-------
+This document lists the testable requirements for the demand
+forecasting model, the business rules and edge cases it must
+handle, and how each requirement's completion will be verified.
+Read after product/01-scope-and-vision.txt.
+
+1. FUNCTIONAL REQUIREMENTS
+---------------------------
+FR-1 (must)   The model must produce a forecast for each of the
+              next 3 calendar months, at SKU x customer-segment
+              grain (segments: term-contract, spot).
+FR-2 (must)   Each forecasted month must include a p10, p50, and
+              p90 quantity in metric tonnes, not a single point
+              value.
+FR-3 (must)   The forecast must refresh on the 1st business day of
+              every month, consuming all orders recorded through
+              the last day of the prior month.
+FR-4 (must)   The forecast output must include the model version
+              and the generation timestamp for every row (see
+              data/output/01-demand-forecast-3-month.xml).
+FR-5 (should) The model should allow a Demand Planner to attach a
+              free-text annotation to a specific SKU/segment/month
+              row without altering the underlying forecast number.
+FR-6 (should) The forecast should be re-computable on demand
+              (outside the monthly cadence) if a known market event
+              occurs, e.g. a blending-mandate change.
+FR-7 (could)  The model could expose feature importance or a
+              plain-language explanation of what drove a given
+              month's forecast, to help the Demand Planner
+              investigate large swings.
+
+2. NON-FUNCTIONAL REQUIREMENTS
+-------------------------------
+NFR-1  Refresh cadence: monthly, published within 1 business day of
+       month start (see business/02-metrics-and-targets.txt,
+       Constraints).
+NFR-2  Latency: a full 3-month forecast for all SKUs and segments
+       must complete generation within 4 hours of the monthly
+       trigger, to leave time for review before Plant Scheduling's
+       planning meeting.
+NFR-3  Retention: forecast history must be retained for at least
+       24 months so forecast-vs-actual accuracy can be backtested.
+NFR-4  Privacy: customer identity and negotiated pricing
+       (data/input/01-historical-sales-orders.txt) are commercially
+       sensitive; forecast outputs must be aggregated to
+       customer-segment level and must not expose individual
+       customer volumes outside of Sales Ops.
+
+3. BUSINESS RULES & EDGE CASES
+--------------------------------
+- New customer with no order history: the model must fall back to
+  the customer-segment average for that SKU rather than producing
+  no forecast; this row must be flagged as "cold-start" in the
+  output (see data/output/01, Known limitations).
+- Contract renewal step-change: when a term customer's contract is
+  known to renew with a different nominated volume within the
+  3-month window, the forecast must reflect the new contracted
+  volume for the months after the renewal date, not a naive
+  extrapolation of past orders.
+- Plant downturn / planned maintenance: if Plant Ops has a planned
+  maintenance outage within the forecast window, the model does not
+  need to model supply-side constraints — this requirement covers
+  demand only (see product/01-scope-and-vision.txt, Scope).
+- Missing or late market-data feed update
+  (data/input/02-market-and-macro-signals.xml): if the monthly
+  market-signal update has not arrived by the refresh date, the
+  model must still produce a forecast using the most recent
+  available signal and must flag the row as using stale market
+  data.
+
+4. ACCEPTANCE CRITERIA
+------------------------
+- FR-1/FR-2: Backtesting on the trailing 12 months shows MAPE
+  <= 12% at the p50 level (matches business/02-metrics-and-targets
+  .txt, Success Metrics), and the actual falls within the p10-p90
+  band at least 80% of the time.
+- FR-3: For 3 consecutive monthly cycles, the forecast is published
+  before end of day on the 1st business day of the month.
+- FR-5: A Demand Planner can add, edit, and view an annotation
+  through the dashboard without needing engineering support.
+- Business rules: each edge case above has at least one historical
+  or synthetic example in the backtest set where the rule is shown
+  to produce the expected output.
+
+OPEN QUESTIONS / NOT YET DECIDED
+---------------------------------
+- Exact threshold for "recent enough" contract-renewal knowledge
+  (how many months out does Sales need to log a renewal for the
+  model to use it) is not yet defined; owner: Sanjay Patel.
+- FR-7 (explainability) is a "could" — not yet prioritized against
+  the Q1 2027 deadline in business/02-metrics-and-targets.txt.
