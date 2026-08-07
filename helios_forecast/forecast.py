@@ -345,6 +345,8 @@ def generate_forecast(
                     for value in (p10, p50, p90)
                 )
 
+                top_customer = history.top_customer_for(key)
+
                 rows.append(
                     ForecastRow(
                         sku=sku,
@@ -357,6 +359,8 @@ def generate_forecast(
                         used_stale_market_data=used_stale,
                         model_version=model_version,
                         generated_at=generated_at,
+                        top_customer_id=top_customer[0] if top_customer else None,
+                        top_customer_tonnes=top_customer[1] if top_customer else None,
                     )
                 )
 
