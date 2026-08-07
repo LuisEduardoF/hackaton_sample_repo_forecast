@@ -1,0 +1,39 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# Applies an agreed rollback plan when someone with write access comments
+# `/execute-rollback` on the issue carrying it, and opens a pull request.
+#
+# The reusable workflow re-checks the trigger phrase, that the comment is on an
+# issue rather than a pull request, and the commenter's association — those
+# gates read `github.event.*` directly and cannot be turned off from here.
+# Wrapped with any event other than `issue_comment` the job is skipped rather
+# than run unguarded.
+#
+# `uses:` is pinned to a full commit SHA, and `workflows_repo:` is passed
+# explicitly because the reusable workflow's default points at a repo that does
+# not exist. See context-checklists.yml for the long version.
+
+name: Execute rollback
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  execute:
+    uses: LuisEduardoF/prod_planning/.github/workflows/rollback-plan-execute.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      issue_number: ${{ github.event.issue.number }}
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+      # An App token is worth setting here: pull requests opened with the
+      # default GITHUB_TOKEN do not trigger your other workflows (no CI on the
+      # rollback PR).
+      # github_app_id:  ${{ secrets.APP_ID }}
+      # github_app_pem: ${{ secrets.APP_PRIVATE_KEY }}

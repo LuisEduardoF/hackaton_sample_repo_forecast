@@ -1,0 +1,39 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# Comments on a pull request into the production branch when the diff breaks a
+# checklist item. Advisory only — it never fails the check, so it will not block
+# a merge. If you want it to block, add a required status check on a job of your
+# own that reads this workflow's result.
+#
+# This repo ships from `main`, so that is the target branch. If you later add a
+# dedicated `production` branch, change both `on.pull_request.branches` and
+# `target_branch` to match.
+#
+# Pull requests from forks get a read-only token and no secrets, so this job
+# cannot comment on them.
+#
+# `uses:` is pinned to a full commit SHA, and `workflows_repo:` is passed
+# explicitly because the reusable workflow's default points at a repo that does
+# not exist. See context-checklists.yml for the long version.
+
+name: Checklist review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    uses: LuisEduardoF/prod_planning/.github/workflows/commit-assistant.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      pr_number: ${{ github.event.pull_request.number }}
+      target_branch: main
+      # checklist_path: checklists   # default
+      # context_path: context        # default
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
