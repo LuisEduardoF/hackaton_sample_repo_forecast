@@ -6,7 +6,7 @@
 #
 # `uses:` is pinned to a full commit SHA, and `workflows_repo:` is passed
 # explicitly because the reusable workflow's default points at a repo that does
-# not exist. See context-checklists.yml for the long version.
+# not exist. See context-scaffold.yml for the long version.
 
 name: Rollback plan
 

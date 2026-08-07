@@ -1,0 +1,36 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# One wrapper per reusable workflow in the hub repo, named after it. See
+# LuisEduardoF/prod_planning/.github/workflows/ for the other side of each pair.
+#
+# Scaffolds (or repairs) the context/ folder and opens a pull request with the
+# result. Run it by hand — there is nothing to react to on a push, and the
+# skill is a no-op once context/ is complete.
+#
+# Two things are deliberately non-default across all of these wrappers:
+#   * `uses:` is pinned to a full commit SHA — a mutable ref would let a change
+#     in the hub repo silently change what the agent does in this repo.
+#   * `workflows_repo:` is passed explicitly. The reusable workflows default it
+#     to `artefactory-br/prod_planning`, which does not exist; the skills live
+#     in LuisEduardoF/prod_planning, so the checkout of `.prod-planning/`
+#     fails without this.
+
+name: Context scaffold
+
+on:
+  workflow_dispatch:
+
+# At least as broad as the reusable workflow's own `permissions:` — GitHub
+# grants the intersection of the two, not the union.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  scaffold:
+    uses: LuisEduardoF/prod_planning/.github/workflows/context-scaffold.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      # target_path: "."             # default
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

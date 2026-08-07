@@ -1,0 +1,32 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# Regenerates checklist-code.md and checklist-data.md whenever the context
+# documents change on main, and on demand. Both files are rewritten from
+# scratch every run — context/ is the source of truth, hand-edits to a
+# checklist are discarded by design.
+#
+# `uses:` is pinned to a full commit SHA, and `workflows_repo:` is passed
+# explicitly because the reusable workflow's default points at a repo that does
+# not exist. See context-scaffold.yml for the long version.
+
+name: Checklist generate
+
+on:
+  push:
+    branches: [main]
+    paths: ["context/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  checklists:
+    uses: LuisEduardoF/prod_planning/.github/workflows/checklist-generate.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      context_path: context
+      output_path: checklists
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
