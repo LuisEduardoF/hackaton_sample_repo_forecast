@@ -1,0 +1,34 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# Posts a rollback plan as a comment whenever an issue is opened. The plan is
+# updated in place on re-runs, matched on a hidden marker; pass
+# `new_comment: true` to stack a new comment instead.
+#
+# `uses:` is pinned to a full commit SHA, and `workflows_repo:` is passed
+# explicitly because the reusable workflow's default points at a repo that does
+# not exist. See context-checklists.yml for the long version.
+
+name: Rollback plan
+
+on:
+  issues:
+    types: [opened]
+
+# Must be at least as broad as the reusable workflow's own `permissions:` —
+# GitHub intersects the two, it does not take the union.
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  plan:
+    uses: LuisEduardoF/prod_planning/.github/workflows/rollback-plan-generate.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      issue_number: ${{ github.event.issue.number }}
+      # context_path: context        # default
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Optional: post as a GitHub App instead of github-actions[bot].
+      # github_app_id:  ${{ secrets.APP_ID }}
+      # github_app_pem: ${{ secrets.APP_PRIVATE_KEY }}

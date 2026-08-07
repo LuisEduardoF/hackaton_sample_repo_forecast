@@ -1,0 +1,53 @@
+# Wrapper for the prod_planning reusable workflows.
+#
+# Scaffolds the context/ folder on demand, and regenerates the checklists
+# whenever the context documents change on main.
+#
+# Two things are deliberately non-default here:
+#   * `uses:` is pinned to a full commit SHA — a mutable ref would let a change
+#     in the hub repo silently change what the agent does in this repo.
+#   * `workflows_repo:` is passed explicitly. The reusable workflows default it
+#     to `artefactory-br/prod_planning`, which does not exist; the skills live
+#     in LuisEduardoF/prod_planning, so the checkout of `.prod-planning/`
+#     fails without this.
+
+name: Context and checklists
+
+on:
+  push:
+    branches: [main]
+    paths: ["context/**"]
+  workflow_dispatch:
+    inputs:
+      scaffold:
+        description: "Also scaffold/repair the context/ folder first"
+        type: boolean
+        default: false
+
+# At least as broad as the reusable workflows' own `permissions:` — GitHub
+# grants the intersection of the two, not the union.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  scaffold:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scaffold }}
+    uses: LuisEduardoF/prod_planning/.github/workflows/context-scaffold.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      # target_path: "."             # default
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  checklists:
+    # Runs on the push path, and after scaffolding on the dispatch path.
+    needs: [scaffold]
+    if: ${{ always() && needs.scaffold.result != 'failure' }}
+    uses: LuisEduardoF/prod_planning/.github/workflows/checklist-generate.yml@db7437c001396f29241c97deb818a6ffe6dcda4d
+    with:
+      workflows_repo: LuisEduardoF/prod_planning
+      context_path: context
+      output_path: checklists
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
