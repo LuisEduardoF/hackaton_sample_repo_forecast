@@ -84,6 +84,11 @@ class ForecastRow:
     used_stale_market_data: bool
     model_version: str
     generated_at: datetime  # UTC
+    # Largest account behind this segment row, so a Demand Planner can see at a
+    # glance which customer is driving a month-over-month move without going
+    # back to the OMS export.
+    top_customer_id: str | None = None
+    top_customer_tonnes: float | None = None
 
     def __post_init__(self) -> None:
         # The output doc guarantees a usable band to Plant Scheduling; an

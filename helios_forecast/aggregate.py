@@ -30,6 +30,20 @@ class DemandHistory:
     line_counts: Counter
     first_month: dict[SegmentKey, date]
     last_month: date | None
+    customer_totals: dict[SegmentKey, Counter]
+
+    def top_customer_for(self, key: SegmentKey) -> tuple[str, float] | None:
+        """The single largest customer behind `key`, by lifetime tonnes.
+
+        Sales Ops asked for this in the monthly review: when a segment forecast
+        moves, the first question is always "which account is driving it?", and
+        today that means going back to the OMS export by hand.
+        """
+        totals = self.customer_totals.get(key)
+        if not totals:
+            return None
+        customer_id, tonnes = totals.most_common(1)[0]
+        return customer_id, round(tonnes, 1)
 
     def months_for(self, key: SegmentKey, until: date) -> list[date]:
         """Contiguous months for `key`, from its first activity up to `until`.
@@ -57,6 +71,7 @@ def build_history(lines: list[OrderLine]) -> DemandHistory:
     line_counts: Counter = Counter()
     first_month: dict[SegmentKey, date] = {}
     last_month: date | None = None
+    customer_totals: dict[SegmentKey, Counter] = defaultdict(Counter)
 
     for line in lines:
         if line.order_status == "cancelled":
@@ -67,6 +82,7 @@ def build_history(lines: list[OrderLine]) -> DemandHistory:
 
         series[key][month] += line.quantity_tonnes
         line_counts[key] += 1
+        customer_totals[key][line.customer_id] += line.quantity_tonnes
 
         if key not in first_month or month < first_month[key]:
             first_month[key] = month
@@ -78,4 +94,5 @@ def build_history(lines: list[OrderLine]) -> DemandHistory:
         line_counts=line_counts,
         first_month=first_month,
         last_month=last_month,
+        customer_totals=dict(customer_totals),
     )
